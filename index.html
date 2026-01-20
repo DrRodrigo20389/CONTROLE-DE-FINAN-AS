@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Painel Financeiro Clínicas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- DataTables para relatório com filtros -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css">
+  <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #050814;
+      --card: #0f172a;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56,189,248,0.15);
+      --danger: #fb7185;
+      --success: #4ade80;
+      --text: #e5e7eb;
+      --text-muted: #9ca3af;
+      --border: #1f2937;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #0f172a, #020617);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin: 0;
+      color: var(--accent);
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .controls select,
+    .controls button {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .controls button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #020617;
+    }
+
+    .controls button.danger {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, rgba(56,189,248,0.12), transparent 55%),
+                  linear-gradient(to bottom right, #020617, #020617);
+      border-radius: 18px;
+      border: 1px solid rgba(148,163,184,0.15);
+      padding: 14px;
+      box-shadow: 0 18px 45px rgba(15,23,42,0.8);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    form .full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: #020617;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 40px;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .btn-submit {
+      margin-top: 4px;
+      background: var(--accent);
+      border: none;
+      color: #020617;
+      font-weight: 600;
+      padding: 8px 0;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .btn-submit:hover { filter: brightness(1.05); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 600px) {
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .metric {
+      padding: 8px 10px;
+      background: #020617;
+      border-radius: 12px;
+      border: 1px solid rgba(148,163,184,0.2);
+      font-size: 0.75rem;
+    }
+
+    .metric span { display: block; }
+
+    .metric .label {
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .metric .value {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .metric.good .value { color: var(--success); }
+    .metric.bad .value { color: var(--danger); }
+    .metric.neutral .value { color: var(--accent); }
+
+    .table-container {
+      max-height: none;
+      overflow: visible;
+      border-radius: 12px;
+      border: 1px solid rgba(148,163,184,0.2);
+      background: #020617;
+      font-size: 0.75rem;
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th, td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #111827;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #020617;
+      z-index: 1;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    tr:nth-child(even) td {
+      background: rgba(15,23,42,0.5);
+    }
+
+    .tag {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      border: 1px solid rgba(148,163,184,0.4);
+    }
+
+    .tag.receita { border-color: var(--success); color: var(--success); }
+    .tag.despesa { border-color: var(--danger);  color: var(--danger); }
+
+    .amount-pos { color: var(--success); font-weight: 500; }
+    .amount-neg { color: var(--danger);  font-weight: 500; }
+
+    .chart-card { margin-top: 8px; }
+    .chart-wrapper { position: relative; height: 180px; }
+
+    .small {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .file-input { display: none; }
+
+    .btn-mini {
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #020617;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      cursor: pointer;
+      margin-right: 2px;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .agenda-card {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(148,163,184,0.35);
+    }
+
+    .agenda-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.75rem;
+    }
+
+    @media (max-width: 800px) {
+      .agenda-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .agenda-item {
+      background: #020617;
+      border-radius: 10px;
+      border: 1px solid rgba(148,163,184,0.3);
+      padding: 6px 8px;
+    }
+
+    /* DataTables ajustes visuais */
+    .dataTables_wrapper .dataTables_filter input {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      padding: 4px 8px;
+      font-size: 0.75rem;
+    }
+
+    th select {
+      margin-top: 4px;
+      width: 100%;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      font-size: 0.7rem;
+      padding: 2px 4px;
+    }
+
+    table.dataTable tbody tr td {
+      background: rgba(15,23,42,0.8);
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Painel Financeiro das Clínicas</h1>
+        <p>Controle diário e agenda semanal das clínicas (Canarana, Barra, Promed, Lapão, America, João Dourado, CEMIR Irecê).</p>
+      </div>
+      <div class="controls">
+        <select id="mesSelect"></select>
+        <select id="anoSelect"></select>
+        <button class="primary" onclick="criarOuCarregarMes()">Carregar mês</button>
+        <button onclick="exportarMes()">Exportar mês</button>
+        <label style="cursor:pointer;">
+          <span>Importar mês</span>
+          <input type="file" id="fileInput" class="file-input" accept=".json" onchange="importarMes(event)">
+        </label>
+        <button class="danger" onclick="limparMes()">Limpar mês</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Coluna esquerda -->
+      <section class="card">
+        <h2>
+          Lançamentos do mês
+          <span class="badge" id="infoMes"></span>
+        </h2>
+
+        <!-- Form de lançamento -->
+        <form id="formLancamento" onsubmit="adicionarLancamento(event)">
+          <div>
+            <label for="tipo">Tipo</label>
+            <select id="tipo" required>
+              <option value="receita">Receita</option>
+              <option value="despesa">Despesa</option>
+            </select>
+          </div>
+          <div>
+            <label for="data">Data</label>
+            <input type="date" id="data" required>
+          </div>
+          <div>
+            <label for="clinica">Clínica / Origem</label>
+            <select id="clinica">
+              <option value=""></option>
+              <option value="Canarana">Canarana</option>
+              <option value="Barra">Barra</option>
+              <option value="Promed">Promed</option>
+              <option value="Lapão">Lapão</option>
+              <option value="America">America</option>
+              <option value="João Dourado">João Dourado</option>
+              <option value="CEMIR Irecê">CEMIR Irecê</option>
+              <option value="Outra">Outra</option>
+            </select>
+          </div>
+          <div>
+            <label for="turno">Turno</label>
+            <select id="turno">
+              <option value=""></option>
+              <option value="Manhã">Manhã</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noite">Noite</option>
+              <option value="Dia todo">Dia todo</option>
+            </select>
+          </div>
+          <div>
+            <label for="pacientes">Nº de pacientes (receita)</label>
+            <input type="number" id="pacientes" min="0" step="1" placeholder="0">
+          </div>
+          <div>
+            <label for="categoria">Categoria</label>
+            <select id="categoria">
+  <optgroup label="Entradas">
+    <option value="Ultrassom">Ultrassom</option>
+    <option value="Outras Entradas">Outras Entradas</option>
+  </optgroup>
+  <optgroup label="Despesas">
+    <option value="Feira / Supermercado">Feira / Supermercado</option>
+    <option value="Escola">Escola</option>
+    <option value="Telefone">Telefone</option>
+    <option value="Internet">Internet</option>
+    <option value="Água">Água</option>
+    <option value="Luz / Energia">Luz / Energia</option>
+    <option value="Plano de Saúde">Plano de Saúde</option>
+    <option value="Funcionários">Funcionários</option>
+    <option value="Aluguel">Aluguel</option>
+    <option value="Extra">Extra</option>
+  </optgroup>
+</select>
+
+          </div>
+          <div class="full">
+            <label for="descricao">Descrição</label>
+            <textarea id="descricao" placeholder="Ex.: Ultrassom obstétrico, plantão extra, aluguel da clínica, etc."></textarea>
+          </div>
+          <div>
+            <label for="valor">Valor (R$)</label>
+            <input type="number" id="valor" step="0.01" min="0" required>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button type="submit" class="btn-submit" id="btnSalvar">Adicionar lançamento</button>
+          </div>
+        </form>
+
+        <!-- Métricas -->
+        <div class="metrics">
+          <div class="metric good">
+            <span class="label">Receita total</span>
+            <span class="value" id="metricReceita">R$ 0,00</span>
+          </div>
+          <div class="metric bad">
+            <span class="label">Despesas totais</span>
+            <span class="value" id="metricDespesa">R$ 0,00</span>
+          </div>
+          <div class="metric neutral">
+            <span class="label">Saldo do mês</span>
+            <span class="value" id="metricSaldo">R$ 0,00</span>
+          </div>
+          <div class="metric neutral">
+            <span class="label">Pacientes no mês</span>
+            <span class="value" id="metricPacientes">0</span>
+          </div>
+          <div class="metric neutral">
+            <span class="label">Pacientes / dia (média)</span>
+            <span class="value" id="metricPacientesDia">0</span>
+          </div>
+          <div class="metric neutral">
+            <span class="label">Ticket médio (R$/paciente)</span>
+            <span class="value" id="metricTicket">R$ 0,00</span>
+          </div>
+        </div>
+
+        <!-- Agenda semanal -->
+        <div class="agenda-card">
+          <h3 style="font-size:0.9rem;margin:0 0 4px;">Agenda semanal fixa (gera o mês inteiro)</h3>
+          <form id="formAgenda" onsubmit="adicionarAgenda(event)" style="margin-top:6px;">
+            <div>
+              <label for="diaSemana">Dia da semana</label>
+              <select id="diaSemana" required>
+                <option value="1">Segunda-feira</option>
+                <option value="2">Terça-feira</option>
+                <option value="3">Quarta-feira</option>
+                <option value="4">Quinta-feira</option>
+                <option value="5">Sexta-feira</option>
+                <option value="6">Sábado</option>
+                <option value="0">Domingo</option>
+              </select>
+            </div>
+            <div>
+              <label for="clinicaAgenda">Clínica</label>
+              <select id="clinicaAgenda" required>
+                <option value="Canarana">Canarana</option>
+                <option value="Barra">Barra</option>
+                <option value="Promed">Promed</option>
+                <option value="Lapão">Lapão</option>
+                <option value="America">America</option>
+                <option value="João Dourado">João Dourado</option>
+                <option value="CEMIR Irecê">CEMIR Irecê</option>
+                <option value="Outra">Outra</option>
+              </select>
+            </div>
+            <div>
+              <label for="turnoAgenda">Turno</label>
+              <select id="turnoAgenda" required>
+                <option value="Manhã">Manhã</option>
+                <option value="Tarde">Tarde</option>
+                <option value="Noite">Noite</option>
+                <option value="Dia todo">Dia todo</option>
+              </select>
+            </div>
+            <div>
+              <label for="categoriaAgenda">Categoria</label>
+              <select id="categoriaAgenda">
+                <option value="Ultrassom">Ultrassom</option>
+                <option value="Outras Entradas">Outras Entradas</option>
+              </select>
+            </div>
+            <div>
+              <label for="pacientesAgenda">Pacientes padrão</label>
+              <input type="number" id="pacientesAgenda" min="0" step="1" placeholder="0">
+            </div>
+            <div>
+              <label for="valorAgenda">Valor padrão (R$)</label>
+              <input type="number" id="valorAgenda" min="0" step="0.01" placeholder="0,00">
+            </div>
+            <div class="full">
+              <label for="descricaoAgenda">Descrição padrão</label>
+              <input type="text" id="descricaoAgenda" placeholder="Ex.: Rota João Dourado / Lapão, ultrassom, etc.">
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="submit" class="btn-submit" style="padding:6px 0;">Adicionar à agenda</button>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" class="btn-submit" style="background:#22c55e;padding:6px 0;"
+                      onclick="gerarMesPelaAgenda()">
+                Gerar mês pela agenda
+              </button>
+            </div>
+          </form>
+
+          <div class="agenda-grid" id="agendaLista"></div>
+          <p class="small">
+            A agenda é semanal: o sistema aplica essas linhas em todas as semanas do mês selecionado.
+          </p>
+        </div>
+
+        <!-- Despesas fixas do mês -->
+        <div class="agenda-card">
+          <h3 style="font-size:0.9rem;margin:6px 0 4px;">Despesas fixas do mês</h3>
+          <form id="formDespesasFixas" onsubmit="adicionarDespesaFixa(event)" style="margin-top:6px;">
+            <div>
+              <label for="diaDespesaFixa">Dia do mês</label>
+              <input type="date" id="diaDespesaFixa" required>
+            </div>
+            <div>
+              <label for="categoriaDespesaFixa">Categoria</label>
+              <select id="categoriaDespesaFixa">
+                <option value="Aluguel">Aluguel</option>
+                <option value="Luz / Energia">Luz / Energia</option>
+                <option value="Água">Água</option>
+                <option value="Internet">Internet</option>
+                <option value="Telefone">Telefone</option>
+                <option value="Escola">Escola</option>
+                <option value="Plano de Saúde">Plano de Saúde</option>
+                <option value="Funcionários">Funcionários</option>
+                <option value="Feira / Supermercado">Feira / Supermercado</option>
+                <option value="Extra">Extra</option>
+              </select>
+            </div>
+            <div class="full">
+              <label for="descricaoDespesaFixa">Descrição</label>
+              <input type="text" id="descricaoDespesaFixa" placeholder="Ex.: Aluguel Promed, Luz Irecê, Internet casa, etc.">
+            </div>
+            <div>
+              <label for="valorDespesaFixa">Valor (R$)</label>
+              <input type="number" id="valorDespesaFixa" min="0" step="0.01" required>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="submit" class="btn-submit" style="padding:6px 0;">Adicionar despesa fixa</button>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button type="button" class="btn-submit" style="background:#fb7185;padding:6px 0;"
+                      onclick="gerarDespesasFixasMes()">
+                Gerar mês com despesas fixas
+              </button>
+            </div>
+          </form>
+
+          <div class="agenda-grid" id="listaDespesasFixas"></div>
+          <p class="small">
+            Essas despesas são geradas uma vez por mês, no dia definido, como lançamentos de <strong>despesa</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- Coluna direita -->
+      <section class="card">
+        <h2>
+          Análises e gráficos
+          <span class="badge">somente dados deste mês</span>
+        </h2>
+
+        <div class="chart-card">
+          <h3 style="font-size:0.9rem;margin:0 0 4px;">Fluxo diário (receitas x despesas)</h3>
+          <div class="chart-wrapper">
+            <canvas id="chartDiario"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <h3 style="font-size:0.9rem;margin:10px 0 4px;">Receita por clínica</h3>
+          <div class="chart-wrapper">
+            <canvas id="chartClinicas"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <h3 style="font-size:0.9rem;margin:10px 0 4px;">Despesas por categoria</h3>
+          <div class="chart-wrapper">
+            <canvas id="chartDespesas"></canvas>
+          </div>
+        </div>
+
+        <p class="small">
+          Exporte cada mês em <strong>.json</strong> e guarde numa pasta ("2025-01", "2025-02"...). Depois reabra com o botão <strong>Importar mês</strong>.
+        </p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>
+        Lançamentos do mês (relatório detalhado)
+        <span class="badge">filtros em cada coluna</span>
+      </h2>
+      <div class="table-container">
+        <table id="tabelaLancamentos">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Semana</th>
+              <th>Tipo</th>
+              <th>Clínica</th>
+              <th>Turno</th>
+              <th>Categoria</th>
+              <th>Pacientes</th>
+              <th>Descrição</th>
+              <th>Valor</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyLancamentos"></tbody>
+        </table>
+      </div>
+      <p class="small">
+        <strong>Reusar</strong> repete a mesma combinação de clínica/turno/categoria em outro dia/semana.<br>
+        <strong>Editar</strong> carrega o item no formulário para ajuste.<br>
+        <strong>Apagar</strong> remove o lançamento definitivamente.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    // ---------- ESTADO ----------
+    let lancamentos = [];
+    let agendaSemanal = [];
+    let despesasFixas = [];
+
+    let dataTableLanc = null;
+
+    function aplicarDataTableLancamentos() {
+      const tableEl = document.getElementById('tabelaLancamentos');
+      if (!tableEl) return;
+
+      if (dataTableLanc) {
+        dataTableLanc.destroy();
+        dataTableLanc = null;
+      }
+
+      dataTableLanc = new DataTable('#tabelaLancamentos', {
+        pageLength: 25,
+        lengthMenu: [10, 25, 50, 100],
+        searching: true
+      });
+
+      dataTableLanc.columns().every(function() {
+        let column = this;
+        let th = column.header();
+
+        const oldSelect = th.querySelector('select');
+        if (oldSelect) oldSelect.remove();
+        const oldBr = th.querySelector('br.filter-break');
+        if (oldBr) oldBr.remove();
+
+        let select = document.createElement('select');
+        select.innerHTML = '<option value="">Filtrar...</option>';
+
+        column.data().unique().sort().each(function(d) {
+          const val = String(d).trim();
+          if (val !== '') {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = val;
+            select.appendChild(opt);
+          }
+        });
+
+        const br = document.createElement('br');
+        br.className = 'filter-break';
+        th.appendChild(br);
+        th.appendChild(select);
+
+        select.addEventListener('change', function() {
+          if (this.value) {
+            const escaped = this.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            column.search('^' + escaped + '$', true, false).draw();
+          } else {
+            column.search('', true, false).draw();
+          }
+        });
+      });
+    }
+
+    let chartDiario = null;
+    let chartClinicas = null;
+    let chartDespesas = null;
+    let editingId = null;
+
+    function keyMes(ano, mes) {
+      return `financeiro_${ano}-${String(mes).padStart(2,'0')}`;
+    }
+
+    // ---------- INICIALIZAÇÃO ----------
+    function inicializarSelecionadores() {
+      const mesSelect = document.getElementById('mesSelect');
+      const anoSelect = document.getElementById('anoSelect');
+      const agora = new Date();
+      const mesAtual = agora.getMonth() + 1;
+      const anoAtual = agora.getFullYear();
+
+      const nomesMeses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = `${String(m).padStart(2,'0')} - ${nomesMeses[m-1]}`;
+        if (m === mesAtual) opt.selected = true;
+        mesSelect.appendChild(opt);
+      }
+
+      for (let a = anoAtual - 3; a <= anoAtual + 2; a++) {
+        const opt = document.createElement('option');
+        opt.value = a;
+        opt.textContent = a;
+        if (a === anoAtual) opt.selected = true;
+        anoSelect.appendChild(opt);
+      }
+
+      document.getElementById('data').valueAsDate = agora;
+      const inputDiaFixa = document.getElementById('diaDespesaFixa');
+      if (inputDiaFixa) inputDiaFixa.valueAsDate = agora;
+
+
+      // Carregar agenda fixa (global)
+      const agendaSalva = localStorage.getItem('financeiro_agenda_semanal');
+      if (agendaSalva) {
+        try {
+          agendaSemanal = JSON.parse(agendaSalva) || [];
+        } catch {}
+      }
+      renderizarAgenda();
+
+      // Carregar despesas fixas (global)
+      const despesasSalvas = localStorage.getItem('financeiro_despesas_fixas');
+      if (despesasSalvas) {
+        try {
+          despesasFixas = JSON.parse(despesasSalvas) || [];
+        } catch {}
+      }
+      renderizarDespesasFixas();
+
+      document.getElementById('tipo').addEventListener('change', atualizarCamposPorTipo);
+      atualizarCamposPorTipo();
+
+      carregarMesSelecionado();
+    }
+
+    function criarOuCarregarMes() {
+      carregarMesSelecionado(true);
+    }
+
+    function carregarMesSelecionado(alertaNovo = false) {
+      const mes = parseInt(document.getElementById('mesSelect').value, 10);
+      const ano = parseInt(document.getElementById('anoSelect').value, 10);
+      const chave = keyMes(ano, mes);
+      const salvo = localStorage.getItem(chave);
+
+      if (salvo) {
+        try {
+          const dados = JSON.parse(salvo);
+          lancamentos = Array.isArray(dados.lancamentos) ? dados.lancamentos : [];
+        } catch {
+          lancamentos = [];
+        }
+      } else {
+        lancamentos = [];
+        if (alertaNovo) {
+          alert('Novo mês criado. Comece lançando receitas e despesas ou use a agenda para gerar.');
+        }
+      }
+      editingId = null;
+      document.getElementById('btnSalvar').textContent = 'Adicionar lançamento';
+      atualizarInfoMes();
+      renderizar();
+    }
+
+    function salvarMesAtual() {
+      const mes = parseInt(document.getElementById('mesSelect').value, 10);
+      const ano = parseInt(document.getElementById('anoSelect').value, 10);
+      const chave = keyMes(ano, mes);
+      const dados = { ano, mes, lancamentos };
+      localStorage.setItem(chave, JSON.stringify(dados));
+    }
+
+    function limparMes() {
+      if (!confirm('Tem certeza que deseja apagar TODOS os lançamentos deste mês?')) return;
+      lancamentos = [];
+      editingId = null;
+      document.getElementById('btnSalvar').textContent = 'Adicionar lançamento';
+      salvarMesAtual();
+      renderizar();
+    }
+
+    function atualizarInfoMes() {
+      const mes = parseInt(document.getElementById('mesSelect').value, 10);
+      const ano = parseInt(document.getElementById('anoSelect').value, 10);
+      const nomesMeses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      document.getElementById('infoMes').textContent =
+        `${nomesMeses[mes-1]} de ${ano} — ${lancamentos.length} lançamentos`;
+    }
+
+    // ---------- AUXILIARES ----------
+    function semanaDoAno(dataStr) {
+      if (!dataStr) return '';
+      const d = new Date(dataStr + 'T00:00:00');
+      const anoInicio = new Date(d.getFullYear(), 0, 1);
+      const diff = d - anoInicio;
+      const dia = Math.floor(diff / (24 * 3600 * 1000));
+      const semana = Math.floor(dia / 7) + 1;
+      return 'S' + String(semana).padStart(2, '0');
+    }
+
+    function formatarMoeda(valor) {
+      return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function atualizarCamposPorTipo() {
+      const tipo = document.getElementById('tipo').value;
+      const isReceita = tipo === 'receita';
+
+      const clinicaField = document.getElementById('clinica').parentElement;
+      const turnoField = document.getElementById('turno').parentElement;
+      const pacientesField = document.getElementById('pacientes').parentElement;
+      const categoriaEl = document.getElementById('categoria');
+
+      if (isReceita) {
+        clinicaField.style.display = 'block';
+        turnoField.style.display = 'block';
+        pacientesField.style.display = 'block';
+        document.getElementById('clinica').required = true;
+        document.getElementById('turno').required = false;
+        categoriaEl.value = 'Ultrassom';
+      } else {
+        clinicaField.style.display = 'none';
+        turnoField.style.display = 'none';
+        pacientesField.style.display = 'none';
+        document.getElementById('clinica').required = false;
+        document.getElementById('turno').required = false;
+        document.getElementById('clinica').value = '';
+        document.getElementById('turno').value = '';
+        document.getElementById('pacientes').value = '';
+        categoriaEl.value = 'Feira / Supermercado';
+      }
+    }
+
+    // ---------- LANÇAMENTOS ----------
+    function adicionarLancamento(event) {
+      event.preventDefault();
+      const tipo = document.getElementById('tipo').value;
+      const data = document.getElementById('data').value;
+      const clinica = document.getElementById('clinica').value;
+      const turno = document.getElementById('turno').value;
+      const pacientes = parseInt(document.getElementById('pacientes').value || '0', 10);
+      const categoria = document.getElementById('categoria').value;
+      const descricao = document.getElementById('descricao').value.trim();
+      const valor = parseFloat(document.getElementById('valor').value || '0');
+
+      if (!data || isNaN(valor)) {
+        alert('Informe pelo menos a data e o valor.');
+        return;
+      }
+
+      const isReceita = tipo === 'receita';
+
+      const lanc = {
+        tipo,
+        data,
+        clinica: isReceita ? clinica : '',
+        turno: isReceita ? turno : '',
+        pacientes: isReceita ? pacientes : 0,
+        categoria,
+        descricao,
+        valor
+      };
+
+      if (editingId !== null) {
+        const idx = lancamentos.findIndex(l => l.id === editingId);
+        if (idx !== -1) {
+          lancamentos[idx] = { ...lancamentos[idx], ...lanc };
+        }
+        editingId = null;
+        document.getElementById('btnSalvar').textContent = 'Adicionar lançamento';
+      } else {
+        lanc.id = Date.now() + Math.random();
+        lancamentos.push(lanc);
+      }
+
+      salvarMesAtual();
+      document.getElementById('formLancamento').reset();
+      document.getElementById('data').valueAsDate = new Date();
+      atualizarCamposPorTipo();
+      renderizar();
+    }
+
+    function renderizarTabela() {
+      const tbody = document.getElementById('tbodyLancamentos');
+      tbody.innerHTML = '';
+
+      const ordenados = [...lancamentos].sort((a,b) => a.data.localeCompare(b.data));
+
+      for (const l of ordenados) {
+        const tr = document.createElement('tr');
+
+        const tdData = document.createElement('td');
+        tdData.textContent = l.data.split('-').reverse().join('/');
+        tr.appendChild(tdData);
+
+        const tdSemana = document.createElement('td');
+        tdSemana.textContent = semanaDoAno(l.data);
+        tr.appendChild(tdSemana);
+
+        const tdTipo = document.createElement('td');
+        const spanTipo = document.createElement('span');
+        spanTipo.className = 'tag ' + l.tipo;
+        spanTipo.textContent = l.tipo === 'receita' ? 'Receita' : 'Despesa';
+        tdTipo.appendChild(spanTipo);
+        tr.appendChild(tdTipo);
+
+        const tdClinica = document.createElement('td');
+        tdClinica.textContent = l.clinica || '—';
+        tr.appendChild(tdClinica);
+
+        const tdTurno = document.createElement('td');
+        tdTurno.textContent = l.turno || '—';
+        tr.appendChild(tdTurno);
+
+        const tdCat = document.createElement('td');
+        tdCat.textContent = l.categoria || '—';
+        tr.appendChild(tdCat);
+
+        const tdPac = document.createElement('td');
+        tdPac.textContent = l.tipo === 'receita' ? (l.pacientes || 0) : '—';
+        tr.appendChild(tdPac);
+
+        const tdDesc = document.createElement('td');
+        tdDesc.textContent = l.descricao || '—';
+        tr.appendChild(tdDesc);
+
+        const tdValor = document.createElement('td');
+        tdValor.textContent = formatarMoeda(l.valor);
+        tdValor.className = l.tipo === 'receita' ? 'amount-pos' : 'amount-neg';
+        tr.appendChild(tdValor);
+
+        const tdAcao = document.createElement('td');
+
+        const btnReusar = document.createElement('button');
+        btnReusar.type = 'button';
+        btnReusar.textContent = 'Reusar';
+        btnReusar.className = 'btn-mini';
+        btnReusar.onclick = () => reusarLancamento(l.id);
+        tdAcao.appendChild(btnReusar);
+
+        const btnEditar = document.createElement('button');
+        btnEditar.type = 'button';
+        btnEditar.textContent = 'Editar';
+        btnEditar.className = 'btn-mini';
+        btnEditar.onclick = () => editarLancamento(l.id);
+        tdAcao.appendChild(btnEditar);
+
+        const btnApagar = document.createElement('button');
+        btnApagar.type = 'button';
+        btnApagar.textContent = 'Apagar';
+        btnApagar.className = 'btn-mini';
+        btnApagar.onclick = () => apagarLancamento(l.id);
+        tdAcao.appendChild(btnApagar);
+
+        tr.appendChild(tdAcao);
+
+        tbody.appendChild(tr);
+      }
+    }
+
+    function reusarLancamento(id) {
+      const l = lancamentos.find(x => x.id === id);
+      if (!l) return;
+
+      editingId = null;
+      document.getElementById('btnSalvar').textContent = 'Adicionar lançamento';
+
+      document.getElementById('tipo').value = l.tipo;
+      atualizarCamposPorTipo();
+
+      document.getElementById('clinica').value = l.clinica || '';
+      document.getElementById('turno').value = l.turno || '';
+      document.getElementById('categoria').value = l.categoria || 'Ultrassom';
+      document.getElementById('descricao').value = l.descricao || '';
+
+      document.getElementById('data').value = '';
+      document.getElementById('pacientes').value = '';
+      document.getElementById('valor').value = '';
+
+      document.getElementById('data').focus();
+    }
+
+    function editarLancamento(id) {
+      const l = lancamentos.find(x => x.id === id);
+      if (!l) return;
+
+      editingId = id;
+      document.getElementById('btnSalvar').textContent = 'Salvar edição';
+
+      document.getElementById('tipo').value = l.tipo;
+      atualizarCamposPorTipo();
+
+      document.getElementById('data').value = l.data;
+      document.getElementById('clinica').value = l.clinica || '';
+      document.getElementById('turno').value = l.turno || '';
+      document.getElementById('pacientes').value = l.pacientes || 0;
+      document.getElementById('categoria').value = l.categoria || 'Ultrassom';
+      document.getElementById('descricao').value = l.descricao || '';
+      document.getElementById('valor').value = l.valor;
+
+      document.getElementById('data').focus({preventScroll:false});
+    }
+
+    function apagarLancamento(id) {
+      if (!confirm('Apagar este lançamento?')) return;
+      lancamentos = lancamentos.filter(l => l.id !== id);
+      if (editingId === id) {
+        editingId = null;
+        document.getElementById('btnSalvar').textContent = 'Adicionar lançamento';
+        document.getElementById('formLancamento').reset();
+        atualizarCamposPorTipo();
+      }
+      salvarMesAtual();
+      renderizar();
+    }
+
+    // ---------- MÉTRICAS ----------
+    function calcularMetricas() {
+      let receita = 0, despesa = 0;
+      let totalPacientes = 0;
+      const diasComPaciente = new Set();
+
+      for (const l of lancamentos) {
+        if (l.tipo === 'receita') {
+          receita += l.valor;
+          totalPacientes += l.pacientes || 0;
+          if (l.pacientes && l.pacientes > 0) diasComPaciente.add(l.data);
+        } else {
+          despesa += l.valor;
+        }
+      }
+
+      const saldo = receita - despesa;
+      const mediaPacDia = totalPacientes / (diasComPaciente.size || 1);
+      const ticketMedio = totalPacientes > 0 ? receita / totalPacientes : 0;
+
+      document.getElementById('metricReceita').textContent = formatarMoeda(receita);
+      document.getElementById('metricDespesa').textContent = formatarMoeda(despesa);
+      document.getElementById('metricSaldo').textContent = formatarMoeda(saldo);
+      document.getElementById('metricPacientes').textContent = totalPacientes;
+      document.getElementById('metricPacientesDia').textContent = mediaPacDia.toFixed(1);
+      document.getElementById('metricTicket').textContent = formatarMoeda(ticketMedio);
+    }
+
+    // ---------- GRÁFICOS ----------
+    function atualizarGraficos() {
+      const ordenados = [...lancamentos].sort((a,b) => a.data.localeCompare(b.data));
+
+      const porDia = {};
+      const receitaPorClinica = {};
+      const despesaPorCategoria = {};
+
+      for (const l of ordenados) {
+        if (!porDia[l.data]) porDia[l.data] = { receita: 0, despesa: 0 };
+        if (l.tipo === 'receita') {
+          porDia[l.data].receita += l.valor;
+          if (l.clinica) {
+            receitaPorClinica[l.clinica] = (receitaPorClinica[l.clinica] || 0) + l.valor;
+          }
+        } else {
+          porDia[l.data].despesa += l.valor;
+          const cat = l.categoria || 'Outros';
+          despesaPorCategoria[cat] = (despesaPorCategoria[cat] || 0) + l.valor;
+        }
+      }
+
+      const labelsDia = Object.keys(porDia).sort();
+      const dadosReceitaDia = labelsDia.map(d => porDia[d].receita);
+      const dadosDespesaDia = labelsDia.map(d => porDia[d].despesa);
+
+      let acumReceita = [];
+      let acumDespesa = [];
+      let acumSaldo = [];
+      let r = 0, d = 0;
+      for (let i = 0; i < labelsDia.length; i++) {
+        r += dadosReceitaDia[i] || 0;
+        d += dadosDespesaDia[i] || 0;
+        acumReceita.push(r);
+        acumDespesa.push(d);
+        acumSaldo.push(r - d);
+      }
+
+      if (chartDiario) chartDiario.destroy();
+      const ctx1 = document.getElementById('chartDiario').getContext('2d');
+      chartDiario = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: labelsDia.map(dia => dia.split('-').reverse().join('/')),
+          datasets: [
+            {
+              label: 'Receitas (acumulado)',
+              data: acumReceita,
+              tension: 0.3,
+              borderWidth: 2,
+              pointRadius: 2
+            },
+            {
+              label: 'Despesas (acumulado)',
+              data: acumDespesa,
+              tension: 0.3,
+              borderWidth: 2,
+              pointRadius: 2
+            },
+            {
+              label: 'Saldo acumulado',
+              data: acumSaldo,
+              tension: 0.3,
+              borderWidth: 2,
+              pointRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              ticks: { callback: v => 'R$ ' + v.toLocaleString('pt-BR') }
+            }
+          }
+        }
+      });
+
+      if (chartClinicas) chartClinicas.destroy();
+      const labelsClinica = Object.keys(receitaPorClinica);
+      const dadosClinica = labelsClinica.map(c => receitaPorClinica[c]);
+      const ctx2 = document.getElementById('chartClinicas').getContext('2d');
+      chartClinicas = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: labelsClinica,
+          datasets: [{
+            label: 'Receita',
+            data: dadosClinica,
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          scales: {
+            x: {
+              ticks: { callback: v => 'R$ ' + v.toLocaleString('pt-BR') }
+            }
+          }
+        }
+      });
+
+      if (chartDespesas) chartDespesas.destroy();
+      const labelsDespesas = Object.keys(despesaPorCategoria);
+      const dadosDespesas = labelsDespesas.map(c => despesaPorCategoria[c]);
+      const ctx3 = document.getElementById('chartDespesas').getContext('2d');
+      chartDespesas = new Chart(ctx3, {
+        type: 'doughnut',
+        data: {
+          labels: labelsDespesas,
+          datasets: [{ data: dadosDespesas }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+    }
+
+    function renderizar() {
+      atualizarInfoMes();
+      renderizarTabela();
+      calcularMetricas();
+      atualizarGraficos();
+      aplicarDataTableLancamentos();
+    }
+
+    // ---------- EXPORTAR / IMPORTAR ----------
+    function exportarMes() {
+      const mes = parseInt(document.getElementById('mesSelect').value, 10);
+      const ano = parseInt(document.getElementById('anoSelect').value, 10);
+      const chave = keyMes(ano, mes);
+      const dados = { ano, mes, lancamentos };
+      const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${chave}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importarMes(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const dados = JSON.parse(e.target.result);
+          if (!dados || !Array.isArray(dados.lancamentos)) {
+            alert('Arquivo inválido.');
+            return;
+          }
+          lancamentos = dados.lancamentos;
+          editingId = null;
+          document.getElementById('btnSalvar').textContent = 'Adicionar lançamento';
+          salvarMesAtual();
+          renderizar();
+          alert('Mês importado com sucesso.');
+        } catch (err) {
+          console.error(err);
+          alert('Erro ao ler arquivo.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ---------- AGENDA SEMANAL ----------
+    function salvarAgenda() {
+      localStorage.setItem('financeiro_agenda_semanal', JSON.stringify(agendaSemanal));
+    }
+
+    function adicionarAgenda(event) {
+      event.preventDefault();
+      const diaSemana = parseInt(document.getElementById('diaSemana').value, 10);
+      const clinica = document.getElementById('clinicaAgenda').value;
+      const turno = document.getElementById('turnoAgenda').value;
+      const categoria = document.getElementById('categoriaAgenda').value || 'Ultrassom';
+      const pacientesPadrao = parseInt(document.getElementById('pacientesAgenda').value || '0', 10);
+      const valorPadrao = parseFloat(document.getElementById('valorAgenda').value || '0');
+      const descricaoPadrao = document.getElementById('descricaoAgenda').value.trim();
+
+      agendaSemanal.push({
+        id: Date.now() + Math.random(),
+        diaSemana,
+        clinica,
+        turno,
+        categoria,
+        pacientesPadrao,
+        valorPadrao,
+        descricaoPadrao
+      });
+
+      salvarAgenda();
+      document.getElementById('formAgenda').reset();
+      renderizarAgenda();
+    }
+
+    function removerAgenda(id) {
+      agendaSemanal = agendaSemanal.filter(a => a.id !== id);
+      salvarAgenda();
+      renderizarAgenda();
+    }
+
+    function nomeDiaSemana(num) {
+      const mapa = {
+        0: 'Domingo',
+        1: 'Segunda',
+        2: 'Terça',
+        3: 'Quarta',
+        4: 'Quinta',
+        5: 'Sexta',
+        6: 'Sábado'
+      };
+      return mapa[num] || '';
+    }
+
+    function renderizarAgenda() {
+      const cont = document.getElementById('agendaLista');
+      cont.innerHTML = '';
+      if (agendaSemanal.length === 0) {
+        cont.innerHTML = '<span class="small">Nenhuma linha de agenda cadastrada ainda.</span>';
+        return;
+      }
+
+      const ordenados = [...agendaSemanal].sort((a,b) => a.diaSemana - b.diaSemana);
+
+      for (const a of ordenados) {
+        const div = document.createElement('div');
+        div.className = 'agenda-item';
+        div.innerHTML = `
+          <div><strong>${nomeDiaSemana(a.diaSemana)}</strong> — ${a.clinica} (${a.turno})</div>
+          <div>Cat.: ${a.categoria} · Pac.: ${a.pacientesPadrao || 0} · Val.: ${formatarMoeda(a.valorPadrao || 0)}</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">
+            ${a.descricaoPadrao || 'Sem descrição'}
+          </div>
+          <div style="margin-top:4px;">
+            <button class="btn-mini" onclick="removerAgenda(${a.id})">Remover</button>
+          </div>
+        `;
+        cont.appendChild(div);
+      }
+    }
+
+    function gerarMesPelaAgenda() {
+      if (agendaSemanal.length === 0) {
+        alert('Cadastre pelo menos uma linha na agenda semanal.');
+        return;
+      }
+
+      const mes = parseInt(document.getElementById('mesSelect').value, 10);
+      const ano = parseInt(document.getElementById('anoSelect').value, 10);
+      if (!mes || !ano) {
+        alert('Selecione mês e ano antes de gerar.');
+        return;
+      }
+
+      if (!confirm('Gerar lançamentos para todas as semanas deste mês com base na agenda?')) return;
+
+      const diasNoMes = new Date(ano, mes, 0).getDate();
+
+      for (let dia = 1; dia <= diasNoMes; dia++) {
+        const dataObj = new Date(ano, mes - 1, dia);
+        const diaSemana = dataObj.getDay();
+        const agendaDoDia = agendaSemanal.filter(a => a.diaSemana === diaSemana);
+
+        for (const a of agendaDoDia) {
+          const dataStr = `${ano}-${String(mes).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+          lancamentos.push({
+            id: Date.now() + Math.random(),
+            tipo: 'receita',
+            data: dataStr,
+            clinica: a.clinica,
+            turno: a.turno,
+            pacientes: a.pacientesPadrao || 0,
+            categoria: a.categoria,
+            descricao: a.descricaoPadrao,
+            valor: a.valorPadrao || 0
+          });
+        }
+      }
+
+      salvarMesAtual();
+      renderizar();
+      alert('Lançamentos do mês gerados com base na agenda.');
+    }
+
+    // ---------- DESPESAS FIXAS ----------
+    function salvarDespesasFixas() {
+      localStorage.setItem('financeiro_despesas_fixas', JSON.stringify(despesasFixas));
+    }
+
+    function adicionarDespesaFixa(event) {
+      event.preventDefault();
+      const dataStr = document.getElementById('diaDespesaFixa').value;
+      const categoria = document.getElementById('categoriaDespesaFixa').value;
+      const descricaoPadrao = document.getElementById('descricaoDespesaFixa').value.trim();
+      const valorPadrao = parseFloat(document.getElementById('valorDespesaFixa').value || '0');
+
+      if (!dataStr) {
+        alert('Escolha uma data para a despesa fixa.');
+        return;
+      }
+
+      const dataObj = new Date(dataStr + 'T00:00:00');
+      if (isNaN(dataObj.getTime())) {
+        alert('Data inválida.');
+        return;
+      }
+
+      const dia = dataObj.getDate();
+
+      if (isNaN(valorPadrao) || valorPadrao <= 0) {
+        alert('Informe um valor válido para a despesa.');
+        return;
+      }
+
+      despesasFixas.push({
+        id: Date.now() + Math.random(),
+        dia,
+        categoria,
+        descricaoPadrao,
+        valorPadrao
+      });
+
+      salvarDespesasFixas();
+      document.getElementById('formDespesasFixas').reset();
+
+      const inputDiaFixa = document.getElementById('diaDespesaFixa');
+      if (inputDiaFixa) inputDiaFixa.valueAsDate = new Date();
+
+      renderizarDespesasFixas();
+    }
+
+    function removerDespesaFixa(id) {
+      despesasFixas = despesasFixas.filter(d => d.id !== id);
+      salvarDespesasFixas();
+      renderizarDespesasFixas();
+    }
+
+    function renderizarDespesasFixas() {
+      const cont = document.getElementById('listaDespesasFixas');
+      cont.innerHTML = '';
+      if (!despesasFixas || despesasFixas.length === 0) {
+        cont.innerHTML = '<span class="small">Nenhuma despesa fixa cadastrada ainda.</span>';
+        return;
+      }
+
+      const ordenados = [...despesasFixas].sort((a,b) => a.dia - b.dia);
+
+      for (const d of ordenados) {
+        const div = document.createElement('div');
+        div.className = 'agenda-item';
+        div.innerHTML = `
+          <div><strong>Dia ${String(d.dia).padStart(2,'0')}</strong> — ${d.categoria}</div>
+          <div>Val.: ${formatarMoeda(d.valorPadrao || 0)}</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">
+            ${d.descricaoPadrao || 'Sem descrição'}
+          </div>
+          <div style="margin-top:4px;">
+            <button class="btn-mini" onclick="removerDespesaFixa(${d.id})">Remover</button>
+          </div>
+        `;
+        cont.appendChild(div);
+      }
+    }
+
+    function gerarDespesasFixasMes() {
+      if (!despesasFixas || despesasFixas.length === 0) {
+        alert('Cadastre pelo menos uma despesa fixa.');
+        return;
+      }
+
+      const mes = parseInt(document.getElementById('mesSelect').value, 10);
+      const ano = parseInt(document.getElementById('anoSelect').value, 10);
+      if (!mes || !ano) {
+        alert('Selecione mês e ano antes de gerar.');
+        return;
+      }
+
+      if (!confirm('Gerar todas as despesas fixas para o mês selecionado?')) return;
+
+      const diasNoMes = new Date(ano, mes, 0).getDate();
+
+      for (const d of despesasFixas) {
+        if (d.dia < 1 || d.dia > diasNoMes) continue;
+        const dataStr = `${ano}-${String(mes).padStart(2,'0')}-${String(d.dia).padStart(2,'0')}`;
+        lancamentos.push({
+          id: Date.now() + Math.random(),
+          tipo: 'despesa',
+          data: dataStr,
+          clinica: '',
+          turno: '',
+          pacientes: 0,
+          categoria: d.categoria,
+          descricao: d.descricaoPadrao,
+          valor: d.valorPadrao || 0
+        });
+      }
+
+      salvarMesAtual();
+      renderizar();
+      alert('Despesas fixas geradas para este mês.');
+    }
+
+    // ---------- START ----------
+    window.addEventListener('DOMContentLoaded', inicializarSelecionadores);
+  </script>
+</body>
+</html>
